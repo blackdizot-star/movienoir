@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { RefreshCw, Maximize, WifiOff, CloudDownload, Plus, Check, Download, Share2, ChevronDown } from "lucide-react";
+import { RefreshCw, Maximize, WifiOff, CloudDownload, Plus, Check, Download, Share2, ChevronDown, CircleHelp, X } from "lucide-react";
 import { Link } from "react-router-dom";
+import { createPortal } from "react-dom";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { isDownloaded } from "@/lib/offlineDownloads";
 import PlayerBrandLoader from "@/components/PlayerBrandLoader";
@@ -13,6 +14,10 @@ export type ServerId =
 type ServerDef = {
   id: ServerId; label: string; protected?: boolean;
   url: (id: string, type: "movie" | "tv", s: number, e: number) => string;
+};
+type ScreenOrientationWithLock = ScreenOrientation & {
+  lock?: (orientation: "landscape") => Promise<void>;
+  unlock?: () => void;
 };
 const q = "?theme=9b5cff";
 const path = (origin: string, theme = true) => (id: string, type: "movie" | "tv", s: number, e: number) =>
@@ -67,6 +72,7 @@ const MoviePlayer = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [serverPickerOpen, setServerPickerOpen] = useState(false);
   const [internalServer, setInternalServer] = useState<ServerId>("cinesrc");
   const server = serverId ?? internalServer;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -80,6 +86,20 @@ const MoviePlayer = ({
   useEffect(() => {
     setInWatchlist(isInMyList(`${type}-${tmdbId}`));
   }, [tmdbId, type, season, episode]);
+
+  useEffect(() => {
+    if (!serverPickerOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setServerPickerOpen(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [serverPickerOpen]);
 
   const isProtected = !!PLAYER_SERVERS.find((x) => x.id === server)?.protected;
   const sandboxed = noAds || isProtected;
@@ -133,14 +153,14 @@ const MoviePlayer = ({
       if (!document.fullscreenElement) {
         await el.requestFullscreen?.();
         try {
-          const o = (screen as any).orientation;
+          const o = screen.orientation as ScreenOrientationWithLock | undefined;
           if (o?.lock) await o.lock("landscape").catch(() => {});
         } catch {
           /* ignore */
         }
       } else {
         try {
-          (screen as any).orientation?.unlock?.();
+          (screen.orientation as ScreenOrientationWithLock | undefined)?.unlock?.();
         } catch {
           /* ignore */
         }
@@ -232,21 +252,7 @@ const MoviePlayer = ({
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-2 bg-card border-t border-border/60 flex-nowrap overflow-x-auto scrollbar-hide">
-        <div className="relative shrink-0">
-          <label className="sr-only" htmlFor="bb-server-select">Server</label>
-          <select
-            id="bb-server-select"
-            value={server}
-            onChange={(event) => pickServer(event.target.value as ServerId)}
-            className="h-9 max-w-[120px] sm:max-w-none appearance-none rounded-md border border-border/60 bg-foreground/5 pl-2 sm:pl-3 pr-7 sm:pr-8 text-[12px] font-semibold text-foreground"
-          >
-            {PLAYER_SERVERS.map((source) => (
-              <option key={source.id} value={source.id} className="bg-background text-foreground">{source.label}</option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground/70" />
-        </div>
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 bg-card px-2 py-2 sm:gap-2 sm:px-3">
         <button
           type="button"
           aria-pressed={noAds}
@@ -255,7 +261,31 @@ const MoviePlayer = ({
         >
           {noAds ? "Ads off" : "Turn off ads"}
         </button>
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <div className="order-2 flex w-full items-center gap-1.5 border-t border-border/50 pt-2 sm:order-none sm:ml-1 sm:w-auto sm:border-0 sm:pt-0">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={serverPickerOpen}
+            aria-controls="bb-server-picker"
+            onClick={() => setServerPickerOpen((open) => !open)}
+            className="inline-flex h-8 items-center gap-1 rounded-full border border-[#47383a] bg-[#21191a] px-2.5 text-[10px] font-semibold text-[#f4e9e7] transition hover:border-[#d65a7a]/70 hover:bg-[#2b2022] sm:px-3 sm:text-xs"
+          >
+            <CircleHelp className="h-3.5 w-3.5 text-[#e78aa0]" />
+            Not playing?
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={serverPickerOpen}
+            aria-controls="bb-server-picker"
+            onClick={() => setServerPickerOpen((open) => !open)}
+            className="inline-flex h-8 max-w-[55%] items-center gap-1 rounded-full border border-[#47383a] bg-[#21191a] px-2.5 text-[10px] font-semibold text-[#f4e9e7] transition hover:border-[#d65a7a]/70 hover:bg-[#2b2022] sm:px-3 sm:text-xs"
+          >
+            <span className="truncate">{PLAYER_SERVERS.find((source) => source.id === server)?.label || "Server"}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#c2adaf]" />
+          </button>
+        </div>
+        <div className="order-3 ml-auto flex shrink-0 items-center gap-1 sm:order-none sm:gap-1.5">
           <button type="button" title="Download" aria-label="Download" onClick={goDownload} className="group flex shrink-0 flex-row items-center text-[10px] font-medium text-muted-foreground transition active:scale-95 sm:w-auto sm:h-9 sm:flex-row sm:gap-1.5 sm:rounded-full sm:bg-secondary sm:px-3 sm:text-[12px] sm:font-semibold sm:text-foreground sm:ring-1 sm:ring-border/60 sm:hover:bg-primary sm:hover:text-primary-foreground sm:hover:ring-primary">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/15 text-primary ring-1 ring-primary/30 group-active:bg-primary group-active:text-primary-foreground sm:h-auto sm:w-auto sm:rounded-none sm:bg-transparent sm:text-current sm:ring-0"><Download className="h-4 w-4" /></span>
             <span className="hidden sm:inline">Download</span>
@@ -274,7 +304,105 @@ const MoviePlayer = ({
           </button>
         </div>
       </div>
-      <p className="px-3 pb-2 bg-card text-[10.5px] leading-snug text-muted-foreground">For no redirects, turn on "Turn off ads". If the video doesn't play, turn it off to keep enjoying your show.</p>
+      <p className="bg-[#171314] px-3 pb-3 text-[10.5px] leading-snug text-[#b8a8a8] sm:px-4">For no redirects, turn on "Turn off ads". If the video doesn't play, turn it off to keep enjoying your show.</p>
+      {serverPickerOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setServerPickerOpen(false);
+          }}
+        >
+          <section
+            id="bb-server-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bb-server-picker-title"
+            className="relative my-auto w-full max-w-[560px] overflow-hidden rounded-[24px] border border-[#493a3d] bg-[#111018] text-white shadow-[0_24px_100px_rgba(0,0,0,0.65)]"
+          >
+            <div className="absolute inset-0 pointer-events-none opacity-40" aria-hidden="true">
+              <span className="absolute left-[12%] top-8 h-1 w-1 rounded-full bg-white shadow-[0_0_10px_3px_rgba(255,255,255,.55)]" />
+              <span className="absolute right-[19%] top-[28%] h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_12px_4px_rgba(255,255,255,.5)]" />
+              <span className="absolute bottom-[18%] left-[34%] h-1 w-1 rounded-full bg-white shadow-[0_0_10px_3px_rgba(255,255,255,.45)]" />
+            </div>
+            <div className="relative p-4 sm:p-6">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  aria-label="Close server list"
+                  onClick={() => setServerPickerOpen(false)}
+                  className="grid h-8 w-8 place-items-center rounded-full bg-white/[0.07] text-white/70 transition hover:bg-white/[0.13] hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="mx-auto max-w-xl text-center">
+                <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-sky-300">Playback help</p>
+                <h2 id="bb-server-picker-title" className="mt-2 text-lg font-bold tracking-tight sm:text-xl">
+                  {title ? `${title} isn't playing?` : "Having trouble playing?"}
+                </h2>
+                <p className="mt-2 text-sm text-slate-300 sm:text-base">Wait a little longer, or switch servers and try again.</p>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {(() => {
+                  const suggested = PLAYER_SERVERS.find((source) => source.id !== server) || PLAYER_SERVERS[0];
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          pickServer(suggested.id);
+                          setServerPickerOpen(false);
+                        }}
+                        className="min-h-[64px] rounded-2xl border border-sky-300/50 bg-blue-500 px-3.5 py-2.5 text-left transition hover:bg-blue-400"
+                      >
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-white/80">Recommended</span>
+                        <span className="mt-1 block text-base font-bold">Try {suggested.label.replace(/ \(Protected\)/, "")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setServerPickerOpen(false)}
+                        className="min-h-[64px] rounded-2xl border border-white/10 bg-white/[0.045] px-3.5 py-2.5 text-left transition hover:bg-white/[0.08]"
+                      >
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Continue</span>
+                        <span className="mt-1 block text-base font-bold">Keep waiting</span>
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+
+              <div className="mt-3.5 grid max-h-[min(38vh,300px)] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+                {PLAYER_SERVERS.map((source) => {
+                  const isCurrent = server === source.id;
+                  return (
+                    <button
+                      key={source.id}
+                      type="button"
+                      aria-pressed={isCurrent}
+                      onClick={() => {
+                        pickServer(source.id);
+                        setServerPickerOpen(false);
+                      }}
+                      className={`min-h-[60px] rounded-2xl border px-3 py-2.5 text-left transition sm:px-3.5 ${
+                        isCurrent
+                          ? "border-blue-400/70 bg-blue-500/15 text-white"
+                          : "border-white/10 bg-white/[0.035] text-slate-200 hover:border-white/20 hover:bg-white/[0.075]"
+                      }`}
+                    >
+                      <span className="block truncate text-[13px] font-bold sm:text-sm">{source.label.replace(/ \(Protected\)/, "")}</span>
+                      <span className={`mt-1 block text-[11px] ${isCurrent ? "text-blue-200" : "text-slate-400"}`}>
+                        {isCurrent ? "Current server" : "Switch server"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 };
