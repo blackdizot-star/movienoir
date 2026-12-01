@@ -65,6 +65,7 @@ import LegalGuarantee from "./pages/LegalGuarantee";
 import MovieFAQ from "./pages/MovieFAQ";
 import FAQsPage from "./pages/FAQsPage";
 import BingTvChannel from "./components/BingTvChannel";
+import ChristmasEffects from "./components/ChristmasEffects";
 import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
 
@@ -135,6 +136,7 @@ const App = () => {
       <Sonner />
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <MaintenanceNotice />
+        <ChristmasEffects />
         
         
         <Routes>

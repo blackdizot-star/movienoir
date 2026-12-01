@@ -21,6 +21,15 @@ import {
 } from "@/hooks/useTmdb";
 import { img } from "@/lib/tmdb";
 import { recordContinue } from "@/components/TmdbContinueRow";
+import { recordPersonalizedWatch } from "@/lib/personalization";
+import { TmdbItem } from "@/lib/tmdb";
+
+interface CastCredit {
+  id: number;
+  credit_id?: string;
+  name: string;
+  profile_path: string | null;
+}
 
 const MovieWatchPage = () => {
   const { tmdbId } = useParams<{ tmdbId: string }>();
@@ -30,14 +39,15 @@ const MovieWatchPage = () => {
   const trending = useTrendingMovies();
   const popular = usePopularMovies();
   const topRated = useTopRatedMovies();
-  const suggestions = (similar.data && similar.data.length > 0 ? similar.data : recommended.data) || [];
-  const cast = (data?.credits?.cast || []).slice(0, 15);
+  const suggestions = ((similar.data && similar.data.length > 0 ? similar.data : recommended.data) || []) as TmdbItem[];
+  const cast = ((data?.credits?.cast || []) as CastCredit[]).slice(0, 15);
   const [server, setServer] = useState<ServerId>("cinesrc");
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
 
   useEffect(() => {
     if (data) {
+      recordPersonalizedWatch({ id: data.id, type: "movie", title: data.title });
       recordContinue({
         id: data.id, type: "movie", title: data.title,
         poster_path: data.poster_path, backdrop_path: data.backdrop_path, progress: 5,
@@ -62,8 +72,8 @@ const MovieWatchPage = () => {
           <h1 className="text-[13px] font-semibold text-white truncate">{data?.title || "Watch"}</h1>
         </header>
 
-        <div className="lg:grid lg:grid-cols-[190px_minmax(0,1fr)_300px] lg:gap-6 lg:px-4 lg:pt-5 max-w-[1480px] mx-auto">
-          <aside className="hidden lg:block min-w-0">
+        <div className="md:grid md:grid-cols-[150px_minmax(0,1fr)_220px] xl:grid-cols-[190px_minmax(0,1fr)_300px] md:gap-4 xl:gap-6 md:px-4 md:pt-5 max-w-[1480px] mx-auto">
+          <aside className="hidden md:block min-w-0">
             <div className="sticky top-16">
               <p className="mb-2 text-[9px] uppercase text-muted-foreground">Sponsored</p>
               <div className="space-y-3 overflow-hidden">
@@ -77,10 +87,10 @@ const MovieWatchPage = () => {
             </div>
           </aside>
           <div className="min-w-0">
-            <div className="px-3 pt-2 pb-1 lg:hidden">
+            <div className="px-3 pt-2 pb-1 md:hidden">
               <ResponsiveScriptAd className="!p-0" />
             </div>
-            <div className="w-full md:max-w-2xl md:mx-auto lg:max-w-[820px] lg:mx-0">
+            <div className="w-full md:max-w-none md:mx-0">
               <MoviePlayer
                 tmdbId={tmdbId || ""}
                 type="movie"
@@ -97,7 +107,7 @@ const MovieWatchPage = () => {
 
 
             {data && (
-              <div className="px-4 pb-4 lg:px-0">
+              <div className="px-4 pb-4 md:px-0">
                 <div className="pt-3">
                   <h2 className="text-base font-bold text-white tracking-tight">{data.title}</h2>
                   <p className="text-[10.5px] text-white/55 mt-0.5">
@@ -105,13 +115,13 @@ const MovieWatchPage = () => {
                   </p>
                 </div>
 
-                <div className="mt-3 -mx-4 lg:mx-0"><InlineAdRow count={4} /></div>
+                <div className="mt-3 -mx-4 md:mx-0"><InlineAdRow count={4} /></div>
 
                 {/* Mobile/tablet: horizontal suggestions. Desktop shows list in sidebar. */}
-                <section className="mt-4 lg:hidden">
+                <section className="mt-4 md:hidden">
                   <h3 className="text-[12px] font-semibold text-white mb-2">You May Also Like</h3>
                   <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1 -mx-4 px-4">
-                    {suggestions.slice(0, 20).map((m: any) => (
+                    {suggestions.slice(0, 20).map((m) => (
                       <Link
                         key={m.id}
                         to={`/watch/movie/${m.id}`}
@@ -139,7 +149,7 @@ const MovieWatchPage = () => {
                   <div className="mt-4">
                     <h3 className="text-[12px] font-semibold text-white mb-1.5">Cast</h3>
                     <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-                      {cast.map((c: any) => (
+                      {cast.map((c) => (
                         <div key={c.credit_id || c.id} className="flex-shrink-0 w-11 text-center">
                           <div className="w-11 h-11 rounded-full overflow-hidden bg-white/5 mx-auto">
                             <img src={img(c.profile_path, "w200") || "/placeholder.svg"} alt={c.name} loading="lazy" className="w-full h-full object-cover" />
@@ -150,17 +160,17 @@ const MovieWatchPage = () => {
                   </div>
                 )}
 
-                <div className="mt-3 -mx-4 lg:mx-0">
+                <div className="mt-3 -mx-4 md:mx-0">
                   <InlineAdRow count={4} />
                 </div>
 
-                <div className="mt-2 -mx-4 lg:mx-0 space-y-0.5">
+                <div className="mt-2 -mx-4 md:mx-0 space-y-0.5">
                   <TmdbRow title="Trending Now" items={trending.data} isLoading={trending.isLoading} type="movie" />
                   <TmdbRow title="Popular Movies" items={popular.data} isLoading={popular.isLoading} type="movie" />
                   <TmdbRow title="Top Rated" items={topRated.data} isLoading={topRated.isLoading} type="movie" ranked />
                 </div>
 
-                <div className="mt-2 -mx-4 lg:mx-0">
+                <div className="mt-2 -mx-4 md:mx-0">
                   <InlineAdRow count={4} />
                 </div>
               </div>
@@ -168,13 +178,13 @@ const MovieWatchPage = () => {
           </div>
 
           {/* Desktop sidebar — YouTube-style suggestions column */}
-          <aside className="hidden lg:block w-[300px] shrink-0 pt-1">
+          <aside className="hidden md:block w-[220px] xl:w-[300px] shrink-0 pt-1">
             <div className="sticky top-14 space-y-4">
               <div className="overflow-hidden"><ScaledBannerAd unit="banner" width={300} /></div>
               <div>
                 <h3 className="text-[13px] font-semibold text-white mb-2">Up Next</h3>
                 <div className="space-y-2">
-                  {suggestions.slice(0, 12).map((m: any) => (
+                  {suggestions.slice(0, 12).map((m) => (
                     <Link
                       key={m.id}
                       to={`/watch/movie/${m.id}`}

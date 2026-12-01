@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "pwa-192x192.png", "pwa-512x512.png"],
+      includeAssets: ["favicon.png", "pwa-192x192.png", "pwa-512x512.png"],
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,jpg,jpeg}"],
         navigateFallbackDenylist: [/^\/~oauth/],
@@ -44,11 +44,11 @@ export default defineConfig(({ mode }) => {
         ],
       },
       manifest: {
-        name: "Kenya Netflix",
-        short_name: "KenyaFlix",
-        description: "Kenyan Movies, Music & Shows. One app. Zero ads. Pure local vibes.",
-        theme_color: "#0D0D0D",
-        background_color: "#0D0D0D",
+        name: "MovieNoir — Discover, Stream, Bloom",
+        short_name: "MovieNoir",
+        description: "Stream movies, series, anime, and live TV on MovieNoir.",
+        theme_color: "#0A0A0A",
+        background_color: "#0A0A0A",
         display: "standalone",
         orientation: "portrait",
         scope: base,

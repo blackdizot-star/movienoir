@@ -17,6 +17,8 @@ const TmdbCard = ({ item, type, width, fill, rank }: TmdbCardProps) => {
   const to = `/${mediaType}/${item.id}`;
   const year = (item.release_date || item.first_air_date || "").slice(0, 4);
   const poster = img(item.poster_path, "w300") || "/placeholder.svg";
+  const mediaLabel = mediaType === "tv" ? "Series" : "Movie";
+  const mediaLabelColor = mediaType === "tv" ? "bg-emerald-500" : "bg-orange-500";
 
   const sizingClass = fill
     ? "w-full"
@@ -30,7 +32,7 @@ const TmdbCard = ({ item, type, width, fill, rank }: TmdbCardProps) => {
       style={inlineStyle}
     >
       {rank !== undefined && (
-        <span className="absolute bottom-5 left-0 z-0 font-display text-[92px] md:text-[150px] leading-none text-card select-none transition-colors group-hover:text-secondary">
+          <span className="absolute bottom-5 left-0 z-0 font-display text-[92px] md:text-[150px] leading-none text-pink-500/70 select-none transition-colors group-hover:text-pink-400">
           {rank}
         </span>
       )}
@@ -41,6 +43,9 @@ const TmdbCard = ({ item, type, width, fill, rank }: TmdbCardProps) => {
           loading="lazy"
           className="w-full h-full object-cover transition group-hover:scale-105"
         />
+        <span className={`absolute left-2 top-2 rounded-sm px-1.5 py-0.5 text-[9px] font-bold uppercase text-white shadow ${mediaLabelColor}`}>
+          {mediaLabel}
+        </span>
         <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
           <span className="rounded-full bg-foreground p-2.5 text-background shadow-xl">
             <Play className="w-3.5 h-3.5 fill-current" />
@@ -49,7 +54,7 @@ const TmdbCard = ({ item, type, width, fill, rank }: TmdbCardProps) => {
       </div>
       <div className={`mt-2 ${ranked ? "ml-8 md:ml-14" : ""}`}>
         <p className="text-[11px] md:text-[12px] font-semibold text-foreground line-clamp-1 group-hover:text-primary">{item.title}</p>
-        <p className="text-[9px] md:text-[10px] uppercase text-muted-foreground">{mediaType === "tv" ? "Series" : "Movie"}{year ? ` · ${year}` : ""}</p>
+        <p className="text-[9px] md:text-[10px] uppercase text-muted-foreground">{mediaLabel}{year ? ` · ${year}` : ""}</p>
       </div>
     </Link>
   );
